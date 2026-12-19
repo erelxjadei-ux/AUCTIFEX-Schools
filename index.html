@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AUCTIFEX School – Prototype</title>
+<meta name="claude:search" content="Clickable prototype of AUCTIFEX School, a school management web app. Browse a dashboard, student list, attendance marking, score entry with report cards, and school branding settings using sample data. Dark black-and-silver look with a light mode. Similar to a school ERP or student information system demo.">
+<style>
+:root{--bg:#090A0C;--panel:#14161A;--panel2:#1B1E23;--line:#2A2E35;--text:#F4F5F7;--muted:#9AA0A9;--silver:#BFC3C9;--ok:#23866A;--warn:#D69A35;--bad:#C8473F;--brand:#4F7CB8;--r:14px}
+[data-theme=light]{--bg:#F4F5F7;--panel:#fff;--panel2:#EDEEF1;--line:#D9DCE1;--text:#090A0C;--muted:#5C626B}
+*{box-sizing:border-box;margin:0}
+body{font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+button,input,select{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+.side{background:var(--panel);border-right:1px solid var(--line);padding:18px 14px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh}
+.brandrow{display:flex;gap:10px;align-items:center;padding:4px 6px 16px}
+.logo{width:40px;height:40px;border-radius:10px;background:var(--brand);display:grid;place-items:center;font-weight:700;color:#fff;flex:none}
+.brandrow b{display:block;line-height:1.2}.brandrow small{color:var(--muted);font-size:12px}
+.nav button{display:flex;gap:10px;align-items:center;width:100%;padding:10px 12px;border:0;background:none;border-radius:10px;cursor:pointer;color:var(--muted);text-align:left}
+.nav button:hover{background:var(--panel2)}
+.nav button.on{background:var(--panel2);color:var(--text);box-shadow:inset 3px 0 0 var(--brand)}
+.powered{margin-top:auto;font-size:12px;color:var(--muted);padding:8px 6px;border-top:1px solid var(--line)}
+.powered b{color:var(--silver);letter-spacing:.12em}
+main{padding:22px 26px 40px;max-width:1100px;width:100%}
+@media (max-width:800px){
+ .app{display:block}
+ .side{position:fixed;bottom:0;left:0;right:0;top:auto;height:auto;flex-direction:row;padding:6px;border-top:1px solid var(--line);border-right:0;z-index:20}
+ .brandrow,.powered{display:none}
+ .nav{display:flex;width:100%;gap:2px}
+ .nav button{flex-direction:column;gap:2px;font-size:11px;padding:6px 2px;text-align:center;justify-content:center}
+ main{padding:16px 14px 100px}
+}
+</style>
+<div class="app">
+ <aside class="side">
+  <div class="brandrow"><div class="logo" id="logo">SM</div><div><b id="schoolName">Sunrise Model School</b><small>Admin portal</small></div></div>
+  <nav class="nav" id="nav"></nav>
+  <div class="powered">Powered by <b>AUCTIFEX</b></div>
+ </aside>
+ <main id="view"></main>
+</div>
+
+<style>
+h1{font-size:22px;margin-bottom:2px}.sub{color:var(--muted);margin-bottom:18px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.grid{display:grid;gap:12px}.g4{grid-template-columns:repeat(4,1fr)}.g2{grid-template-columns:1.4fr 1fr}
+@media (max-width:800px){.g4{grid-template-columns:1fr 1fr}.g2{grid-template-columns:1fr}}
+.stat small{color:var(--muted);display:block}.stat b{font-size:26px;display:block;margin-top:2px}
+.stat span{font-size:12px;color:var(--ok)}
+.btn{background:var(--brand);color:#fff;border:0;border-radius:10px;padding:9px 14px;cursor:pointer;font-weight:600}
+.btn.ghost{background:var(--panel2);color:var(--text);font-weight:500}
+.btn:active{transform:scale(.97)}
+.bar{height:8px;border-radius:8px;background:var(--panel2);overflow:hidden}.bar i{display:block;height:100%;background:var(--brand)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+input,select{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 11px;min-width:0}
+input:focus,select:focus{outline:2px solid var(--brand);outline-offset:1px}
+.tools input{flex:1;min-width:140px}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;color:var(--muted);font-weight:500;font-size:12px;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:9px 10px;border-bottom:1px solid var(--line)}
+.scroll{overflow-x:auto}
+.tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;background:var(--panel2);color:var(--muted)}
+.seg{display:inline-flex;background:var(--panel2);border-radius:10px;padding:3px;gap:2px}
+.seg button{border:0;background:none;padding:6px 11px;border-radius:8px;cursor:pointer;color:var(--muted)}
+.seg button.P.on{background:var(--ok);color:#fff}.seg button.L.on{background:var(--warn);color:#000}.seg button.A.on{background:var(--bad);color:#fff}
+.sc{width:64px;text-align:center}
+.g-A,.g-B{color:var(--ok)}.g-C,.g-D{color:var(--warn)}.g-E,.g-F{color:var(--bad)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:14px;z-index:50}
+.sheet{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:20px;width:100%;max-width:440px;max-height:90vh;overflow:auto}
+.sheet label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}.sheet input,.sheet select{width:100%}
+.toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);background:var(--silver);color:#090A0C;padding:10px 16px;border-radius:10px;font-weight:600;z-index:60}
+.swatches{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.swatches button{width:34px;height:34px;border-radius:50%;border:2px solid transparent;cursor:pointer}
+.swatches button.on{border-color:var(--text)}
+.note{font-size:12px;color:var(--muted);margin-top:14px}
+.rc h2{font-size:17px}.rc .hd{text-align:center;border-bottom:2px solid var(--brand);padding-bottom:10px;margin-bottom:10px}
+</style>
+
+<script>
+const NAV=[['dashboard','Dashboard','▦'],['students','Students','👥'],['attendance','Attendance','✔'],['results','Results','✎'],['branding','Branding','◐']];
+const CLASSES=['JSS 1A','JSS 2B','SS 1A'];
+const SUBJ=['Mathematics','English','Basic Science','Civic Education'];
+const BRANDS=['#4F7CB8','#23866A','#D69A35','#8B5CF6','#C8473F','#0EA5A4'];
+const names=[['Chinedu Okafor','M'],['Aisha Bello','F'],['Tunde Adeyemi','M'],['Ngozi Eze','F'],['Ibrahim Musa','M'],['Folake Johnson','F'],['Emeka Nwosu','M'],['Zainab Yusuf','F'],['Segun Balogun','M'],['Amaka Obi','F'],['David Ikpe','M'],['Hauwa Sani','F']];
+let seed=7;const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;
+let students=names.map((n,i)=>({id:i+1,name:n[0],g:n[1],cls:CLASSES[i%3],guardian:'Parent of '+n[0].split(' ')[0],phone:'080'+(10000000+i*1234567).toString().slice(0,8),
+ sc:Object.fromEntries(SUBJ.map(s=>[s,[Math.round(18+rnd()*20),Math.round(25+rnd()*33)]]))}));
+const att={};students.forEach(s=>att[s.id]=rnd()>.12?'P':(rnd()>.5?'L':'A'));
+const state={view:'dashboard',q:'',cf:'All',acls:CLASSES[0],rcls:CLASSES[0],rsub:SUBJ[0],brand:BRANDS[0],name:'Sunrise Model School'};
+const $=s=>document.querySelector(s);
+const grade=t=>t>=70?'A':t>=60?'B':t>=50?'C':t>=45?'D':t>=40?'E':'F';
+const clamp=(v,m)=>Math.max(0,Math.min(m,+v||0));
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.append(t);setTimeout(()=>t.remove(),1800)}
+function modal(html){const m=document.createElement('div');m.className='modal';m.innerHTML='<div class="sheet">'+html+'</div>';m.onclick=e=>{if(e.target===m)m.remove()};document.body.append(m);return m}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+
+function nav(){$('#nav').innerHTML=NAV.map(n=>`<button class="${state.view===n[0]?'on':''}" onclick="go('${n[0]}')"><span>${n[2]}</span>${n[1]}</button>`).join('')}
+function go(v){state.view=v;try{history.replaceState(null,'','#'+v)}catch(e){}render()}
+function head(t,s,extra=''){return `<div class="top"><div><h1>${t}</h1><p class="sub">${s}</p></div>${extra}</div>`}
+
+function dashboard(){
+ const tot=students.length,pres=students.filter(s=>att[s.id]!=='A').length;
+ const bars=CLASSES.map(c=>{const l=students.filter(s=>s.cls===c);const p=l.filter(s=>att[s.id]!=='A').length;const pc=Math.round(p/l.length*100);return `<div style="margin-bottom:12px"><div class="row" style="border:0;padding:0 0 5px"><span>${c}</span><span class="tag">${pc}% present</span></div><div class="bar"><i style="width:${pc}%"></i></div></div>`}).join('');
+ return head('Dashboard','Today at '+esc(state.name))+`
+ <div class="grid g4">
+  <div class="card stat"><small>Students</small><b>${tot}</b><span>+3 this term</span></div>
+  <div class="card stat"><small>Teachers</small><b>9</b><span>All active</span></div>
+  <div class="card stat"><small>Present today</small><b>${Math.round(pres/tot*100)}%</b><span>${pres} of ${tot}</span></div>
+  <div class="card stat"><small>Fees collected</small><b>₦1.84M</b><span>68% of target</span></div>
+ </div><div class="grid g2" style="margin-top:12px">
+  <div class="card"><b>Attendance by class</b><div style="margin-top:14px">${bars}</div></div>
+  <div class="card"><b>Announcements</b>
+   <div class="row"><span>Mid-term break starts Friday</span><span class="tag">All</span></div>
+   <div class="row"><span>PTA meeting, Saturday 10am</span><span class="tag">Parents</span></div>
+   <div class="row"><span>Exam timetable published</span><span class="tag">Students</span></div>
+  </div></div>
+ <p class="note">Sample data for demonstration only.</p>`}
+
+function students_(){
+ const list=students.filter(s=>(state.cf==='All'||s.cls===state.cf)&&s.name.toLowerCase().includes(state.q.toLowerCase()));
+ return head('Students',list.length+' shown',`<button class="btn" onclick="addStudent()">+ Add student</button>`)+`
+ <div class="tools"><input id="q" placeholder="Search by name" value="${esc(state.q)}" oninput="state.q=this.value;keep()">
+ <select onchange="state.cf=this.value;render()">${['All',...CLASSES].map(c=>`<option ${c===state.cf?'selected':''}>${c}</option>`).join('')}</select></div>
+ <div class="card scroll" style="padding:4px"><table><thead><tr><th>Name</th><th>Class</th><th>Guardian</th><th>Phone</th><th></th></tr></thead><tbody>
+ ${list.map(s=>`<tr><td>${esc(s.name)}</td><td><span class="tag">${s.cls}</span></td><td>${esc(s.guardian)}</td><td>${s.phone}</td><td><button class="btn ghost" onclick="card(${s.id})">Report card</button></td></tr>`).join('')||'<tr><td colspan=5>No students found.</td></tr>'}
+ </tbody></table></div>`}
+function keep(){const p=$('#q').selectionStart;render();const q=$('#q');q.focus();q.setSelectionRange(p,p)}
+function addStudent(){
+ const m=modal(`<h2>Add student</h2><label>Full name</label><input id="n"><label>Class</label><select id="c">${CLASSES.map(c=>`<option>${c}</option>`).join('')}</select><label>Gender</label><select id="g"><option value="M">Male</option><option value="F">Female</option></select><label>Guardian name</label><input id="gu"><label>Guardian phone</label><input id="ph" inputmode="tel">
+ <div style="display:flex;gap:8px;margin-top:16px"><button class="btn" id="ok">Save</button><button class="btn ghost" onclick="this.closest('.modal').remove()">Cancel</button></div>`);
+ m.querySelector('#ok').onclick=()=>{const n=m.querySelector('#n').value.trim();if(!n){m.querySelector('#n').focus();return}
+  const id=students.length+1;students.push({id,name:n,g:m.querySelector('#g').value,cls:m.querySelector('#c').value,guardian:m.querySelector('#gu').value||'—',phone:m.querySelector('#ph').value||'—',sc:Object.fromEntries(SUBJ.map(s=>[s,[0,0]]))});att[id]='P';m.remove();toast('Student added');render()}}
+
+function attendance(){
+ const l=students.filter(s=>s.cls===state.acls);const c={P:0,L:0,A:0};l.forEach(s=>c[att[s.id]]++);
+ return head('Attendance','Mark today’s register')+`
+ <div class="tools"><select onchange="state.acls=this.value;render()">${CLASSES.map(x=>`<option ${x===state.acls?'selected':''}>${x}</option>`).join('')}</select>
+ <button class="btn ghost" onclick="markAll()">Mark all present</button></div>
+ <div class="grid g4" style="margin-bottom:12px"><div class="card stat"><small>Present</small><b>${c.P}</b></div><div class="card stat"><small>Late</small><b>${c.L}</b></div><div class="card stat"><small>Absent</small><b>${c.A}</b></div><div class="card stat"><small>Total</small><b>${l.length}</b></div></div>
+ <div class="card">${l.map(s=>`<div class="row"><span>${esc(s.name)}</span><div class="seg">${['P','L','A'].map(k=>`<button class="${k} ${att[s.id]===k?'on':''}" onclick="att[${s.id}]='${k}';render()">${{P:'Present',L:'Late',A:'Absent'}[k]}</button>`).join('')}</div></div>`).join('')}
+ <button class="btn" style="margin-top:14px;width:100%" onclick="toast('Register saved')">Save register</button></div>`}
+function markAll(){students.filter(s=>s.cls===state.acls).forEach(s=>att[s.id]='P');render()}
+
+function results(){
+ const l=students.filter(s=>s.cls===state.rcls);
+ return head('Results','Enter continuous assessment (40) and exam (60) scores')+`
+ <div class="tools"><select onchange="state.rcls=this.value;render()">${CLASSES.map(x=>`<option ${x===state.rcls?'selected':''}>${x}</option>`).join('')}</select>
+ <select onchange="state.rsub=this.value;render()">${SUBJ.map(x=>`<option ${x===state.rsub?'selected':''}>${x}</option>`).join('')}</select></div>
+ <div class="card scroll" style="padding:4px"><table><thead><tr><th>Student</th><th>CA /40</th><th>Exam /60</th><th>Total</th><th>Grade</th><th></th></tr></thead><tbody>
+ ${l.map(s=>{const [a,e]=s.sc[state.rsub],t=a+e,g=grade(t);return `<tr><td>${esc(s.name)}</td>
+ <td><input class="sc" inputmode="numeric" value="${a}" onchange="setSc(${s.id},0,this.value,40)"></td>
+ <td><input class="sc" inputmode="numeric" value="${e}" onchange="setSc(${s.id},1,this.value,60)"></td>
+ <td><b>${t}</b></td><td><b class="g-${g}">${g}</b></td><td><button class="btn ghost" onclick="card(${s.id})">Card</button></td></tr>`}).join('')}
+ </tbody></table></div>
+ <p class="note">Grading scale: A 70+, B 60–69, C 50–59, D 45–49, E 40–44, F below 40. Each school can set its own scale.</p>`}
+function setSc(id,i,v,max){const s=students.find(x=>x.id===id);s.sc[state.rsub][i]=clamp(v,max);render()}
+function card(id){
+ const s=students.find(x=>x.id===id);let sum=0;
+ const rows=SUBJ.map(k=>{const [a,e]=s.sc[k],t=a+e;sum+=t;const g=grade(t);return `<tr><td>${k}</td><td>${a}</td><td>${e}</td><td><b>${t}</b></td><td><b class="g-${g}">${g}</b></td></tr>`}).join('');
+ const avg=(sum/SUBJ.length).toFixed(1);
+ modal(`<div class="rc"><div class="hd"><div class="logo" style="margin:0 auto 6px;background:var(--brand)">${initials(state.name)}</div><h2>${esc(state.name)}</h2><small style="color:var(--muted)">Terminal report card</small></div>
+ <p><b>${esc(s.name)}</b> · ${s.cls}</p>
+ <table style="margin:10px 0"><thead><tr><th>Subject</th><th>CA</th><th>Exam</th><th>Total</th><th>Grade</th></tr></thead><tbody>${rows}</tbody></table>
+ <p>Average: <b>${avg}</b> · Overall grade: <b class="g-${grade(avg)}">${grade(avg)}</b></p>
+ <p class="note">Powered by AUCTIFEX</p>
+ <button class="btn ghost" style="margin-top:12px;width:100%" onclick="this.closest('.modal').remove()">Close</button></div>`)}
+
+function initials(n){return n.split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'S'}
+function branding(){
+ return head('Branding','Each school sets its own identity')+`
+ <div class="grid g2"><div class="card"><label style="color:var(--muted);font-size:12px">School name</label>
+ <input id="sn" style="width:100%;margin:4px 0 14px" value="${esc(state.name)}" oninput="state.name=this.value;applyBrand()">
+ <label style="color:var(--muted);font-size:12px">School colour</label>
+ <div class="swatches">${BRANDS.map(c=>`<button style="background:${c}" class="${c===state.brand?'on':''}" onclick="state.brand='${c}';applyBrand();render()"></button>`).join('')}</div>
+ <label style="color:var(--muted);font-size:12px;display:block;margin-top:12px">Logo</label>
+ <p class="sub" style="margin:4px 0">Logo upload will be available in the full app. Initials are used here.</p>
+ <label style="color:var(--muted);font-size:12px;display:block;margin-top:12px">Theme</label>
+ <div class="seg" style="margin-top:6px"><button class="${!light?'P on':'P'}" onclick="setTheme(false)">Dark</button><button class="${light?'P on':'P'}" onclick="setTheme(true)">Light</button></div></div>
+ <div class="card"><b>Preview</b><div class="brandrow" style="padding-top:14px"><div class="logo">${initials(state.name)}</div><div><b>${esc(state.name)}</b><small>Admin portal</small></div></div>
+ <button class="btn" style="width:100%;margin-top:6px">Primary button</button><p class="note">Powered by AUCTIFEX</p></div></div>`}
+let light=false;
+function setTheme(l){light=l;document.documentElement.dataset.theme=l?'light':'dark';render()}
+function applyBrand(){document.documentElement.style.setProperty('--brand',state.brand);$('#logo').textContent=initials(state.name);$('#schoolName').textContent=state.name||'Your School'}
+
+function render(){nav();const v=state.view;$('#view').innerHTML=({dashboard,students:students_,attendance,results,branding})[v]();window.scrollTo(0,0)}
+const h=location.hash.slice(1);if(NAV.some(n=>n[0]===h))state.view=h;
+applyBrand();render();
+</script>
+</body>
+</html>
