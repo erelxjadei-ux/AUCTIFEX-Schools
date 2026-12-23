@@ -84,7 +84,7 @@ td{padding:9px 10px;border-bottom:1px solid var(--line)}
 </style>
 
 <script>
-const NAV=[['dashboard','Dashboard','▦'],['students','Students','👥'],['attendance','Attendance','✔'],['results','Results','✎'],['branding','Branding','◐']];
+const NAV=[['dashboard','Dashboard','▦'],['students','Students','👥'],['attendance','Attendance','✔'],['results','Results','✎'],['fees','Fees','₦'],['branding','Branding','◐']];
 const CLASSES=['JSS 1A','JSS 2B','SS 1A'];
 const SUBJ=['Mathematics','English','Basic Science','Civic Education'];
 const BRANDS=['#4F7CB8','#23866A','#D69A35','#8B5CF6','#C8473F','#0EA5A4'];
@@ -93,7 +93,14 @@ let seed=7;const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;
 let students=names.map((n,i)=>({id:i+1,name:n[0],g:n[1],cls:CLASSES[i%3],guardian:'Parent of '+n[0].split(' ')[0],phone:'080'+(10000000+i*1234567).toString().slice(0,8),
  sc:Object.fromEntries(SUBJ.map(s=>[s,[Math.round(18+rnd()*20),Math.round(25+rnd()*33)]]))}));
 const att={};students.forEach(s=>att[s.id]=rnd()>.12?'P':(rnd()>.5?'L':'A'));
-const state={view:'dashboard',q:'',cf:'All',acls:CLASSES[0],rcls:CLASSES[0],rsub:SUBJ[0],brand:BRANDS[0],name:'Sunrise Model School'};
+const FEE={'JSS 1A':85000,'JSS 2B':90000,'SS 1A':110000};
+const pays={};
+students.forEach(s=>{const f=FEE[s.cls],r=rnd();const a=r<.4?f:r<.75?Math.round(f*(.3+rnd()*.4)/1000)*1000:0;pays[s.id]=a?[{amt:a,date:'2026-09-'+String(8+Math.floor(rnd()*15)).padStart(2,'0'),method:'Transfer'}]:[]});
+const naira=n=>'₦'+Number(n).toLocaleString('en-NG');
+const paidOf=s=>pays[s.id].reduce((t,p)=>t+p.amt,0);
+const status=s=>{const p=paidOf(s),f=FEE[s.cls];return p>=f?'Paid':p>0?'Part paid':'Unpaid'};
+const totals=()=>({billed:students.reduce((t,s)=>t+FEE[s.cls],0),got:students.reduce((t,s)=>t+paidOf(s),0)});
+const state={view:'dashboard',q:'',cf:'All',ff:'All',acls:CLASSES[0],rcls:CLASSES[0],rsub:SUBJ[0],brand:BRANDS[0],name:'Sunrise Model School'};
 const $=s=>document.querySelector(s);
 const grade=t=>t>=70?'A':t>=60?'B':t>=50?'C':t>=45?'D':t>=40?'E':'F';
 const clamp=(v,m)=>Math.max(0,Math.min(m,+v||0));
@@ -113,7 +120,7 @@ function dashboard(){
   <div class="card stat"><small>Students</small><b>${tot}</b><span>+3 this term</span></div>
   <div class="card stat"><small>Teachers</small><b>9</b><span>All active</span></div>
   <div class="card stat"><small>Present today</small><b>${Math.round(pres/tot*100)}%</b><span>${pres} of ${tot}</span></div>
-  <div class="card stat"><small>Fees collected</small><b>₦1.84M</b><span>68% of target</span></div>
+  <div class="card stat"><small>Fees collected</small><b>${naira(totals().got)}</b><span>${Math.round(totals().got/totals().billed*100)}% of ${naira(totals().billed)}</span></div>
  </div><div class="grid g2" style="margin-top:12px">
   <div class="card"><b>Attendance by class</b><div style="margin-top:14px">${bars}</div></div>
   <div class="card"><b>Announcements</b>
@@ -136,7 +143,7 @@ function addStudent(){
  const m=modal(`<h2>Add student</h2><label>Full name</label><input id="n"><label>Class</label><select id="c">${CLASSES.map(c=>`<option>${c}</option>`).join('')}</select><label>Gender</label><select id="g"><option value="M">Male</option><option value="F">Female</option></select><label>Guardian name</label><input id="gu"><label>Guardian phone</label><input id="ph" inputmode="tel">
  <div style="display:flex;gap:8px;margin-top:16px"><button class="btn" id="ok">Save</button><button class="btn ghost" onclick="this.closest('.modal').remove()">Cancel</button></div>`);
  m.querySelector('#ok').onclick=()=>{const n=m.querySelector('#n').value.trim();if(!n){m.querySelector('#n').focus();return}
-  const id=students.length+1;students.push({id,name:n,g:m.querySelector('#g').value,cls:m.querySelector('#c').value,guardian:m.querySelector('#gu').value||'—',phone:m.querySelector('#ph').value||'—',sc:Object.fromEntries(SUBJ.map(s=>[s,[0,0]]))});att[id]='P';m.remove();toast('Student added');render()}}
+  const id=students.length+1;students.push({id,name:n,g:m.querySelector('#g').value,cls:m.querySelector('#c').value,guardian:m.querySelector('#gu').value||'—',phone:m.querySelector('#ph').value||'—',sc:Object.fromEntries(SUBJ.map(s=>[s,[0,0]]))});att[id]='P';pays[id]=[];m.remove();toast('Student added');render()}}
 
 function attendance(){
  const l=students.filter(s=>s.cls===state.acls);const c={P:0,L:0,A:0};l.forEach(s=>c[att[s.id]]++);
@@ -172,6 +179,36 @@ function card(id){
  <p class="note">Powered by AUCTIFEX</p>
  <button class="btn ghost" style="margin-top:12px;width:100%" onclick="this.closest('.modal').remove()">Close</button></div>`)}
 
+const STC={'Paid':'var(--ok)','Part paid':'var(--warn)','Unpaid':'var(--bad)'};
+function fees(){
+ const t=totals(),out=t.billed-t.got;
+ const l=students.filter(s=>state.ff==='All'||status(s)===state.ff);
+ const unpaid=students.filter(s=>status(s)!=='Paid').length;
+ return head('Fees','First term invoices',`<button class="btn ghost" onclick="toast('Reminders sent to ${unpaid} parents (demo)')">Send reminders</button>`)+`
+ <div class="grid g4" style="margin-bottom:12px">
+  <div class="card stat"><small>Billed</small><b style="font-size:20px">${naira(t.billed)}</b></div>
+  <div class="card stat"><small>Collected</small><b style="font-size:20px">${naira(t.got)}</b><span>${Math.round(t.got/t.billed*100)}%</span></div>
+  <div class="card stat"><small>Outstanding</small><b style="font-size:20px;color:var(--warn)">${naira(out)}</b></div>
+  <div class="card stat"><small>Not fully paid</small><b>${unpaid}</b><span style="color:var(--muted)">of ${students.length} students</span></div></div>
+ <div class="tools"><select onchange="state.ff=this.value;render()">${['All','Paid','Part paid','Unpaid'].map(x=>`<option ${x===state.ff?'selected':''}>${x}</option>`).join('')}</select></div>
+ <div class="card scroll" style="padding:4px"><table><thead><tr><th>Student</th><th>Class</th><th>Fee</th><th>Paid</th><th>Balance</th><th>Status</th><th></th></tr></thead><tbody>
+ ${l.map(s=>{const f=FEE[s.cls],p=paidOf(s),st=status(s);return `<tr><td>${esc(s.name)}</td><td><span class="tag">${s.cls}</span></td><td>${naira(f)}</td><td>${naira(p)}</td><td>${naira(f-p)}</td><td><b style="color:${STC[st]}">${st}</b></td>
+ <td style="white-space:nowrap">${p<f?`<button class="btn" onclick="recordPay(${s.id})">Record payment</button> `:''}${p>0?`<button class="btn ghost" onclick="receipt(${s.id})">Receipt</button>`:''}</td></tr>`}).join('')||'<tr><td colspan=7>No invoices match.</td></tr>'}
+ </tbody></table></div><p class="note">Sample data. Online payment (Paystack or Flutterwave) is planned for the full app.</p>`}
+function recordPay(id){
+ const s=students.find(x=>x.id===id),bal=FEE[s.cls]-paidOf(s);
+ const m=modal(`<h2>Record payment</h2><p class="sub" style="margin:2px 0 0">${esc(s.name)} · ${s.cls} · balance ${naira(bal)}</p>
+ <label>Amount (₦)</label><input id="am" inputmode="numeric" value="${bal}"><label>Method</label><select id="me"><option>Cash</option><option>Transfer</option><option>POS</option></select>
+ <div style="display:flex;gap:8px;margin-top:16px"><button class="btn" id="ok">Save payment</button><button class="btn ghost" onclick="this.closest('.modal').remove()">Cancel</button></div>`);
+ m.querySelector('#ok').onclick=()=>{const a=Math.min(bal,Math.round(+m.querySelector('#am').value||0));if(a<=0){m.querySelector('#am').focus();return}
+  pays[id].push({amt:a,date:new Date().toISOString().slice(0,10),method:m.querySelector('#me').value});m.remove();toast('Payment recorded');render();receipt(id)}}
+function receipt(id){
+ const s=students.find(x=>x.id===id),f=FEE[s.cls],p=paidOf(s);
+ modal(`<div class="rc"><div class="hd"><div class="logo" style="margin:0 auto 6px;background:var(--brand)">${initials(state.name)}</div><h2>${esc(state.name)}</h2><small style="color:var(--muted)">Fee receipt · REC-${String(id).padStart(4,'0')}-${pays[id].length}</small></div>
+ <p><b>${esc(s.name)}</b> · ${s.cls}</p>
+ <table style="margin:10px 0"><thead><tr><th>Date</th><th>Method</th><th>Amount</th></tr></thead><tbody>${pays[id].map(x=>`<tr><td>${x.date}</td><td>${x.method}</td><td>${naira(x.amt)}</td></tr>`).join('')}</tbody></table>
+ <p>Fee: <b>${naira(f)}</b> · Paid: <b>${naira(p)}</b> · Balance: <b style="color:${f-p?'var(--warn)':'var(--ok)'}">${naira(f-p)}</b></p>
+ <p class="note">Powered by AUCTIFEX</p><button class="btn ghost" style="margin-top:12px;width:100%" onclick="this.closest('.modal').remove()">Close</button></div>`)}
 function initials(n){return n.split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'S'}
 function branding(){
  return head('Branding','Each school sets its own identity')+`
@@ -189,7 +226,7 @@ let light=false;
 function setTheme(l){light=l;document.documentElement.dataset.theme=l?'light':'dark';render()}
 function applyBrand(){document.documentElement.style.setProperty('--brand',state.brand);$('#logo').textContent=initials(state.name);$('#schoolName').textContent=state.name||'Your School'}
 
-function render(){nav();const v=state.view;$('#view').innerHTML=({dashboard,students:students_,attendance,results,branding})[v]();window.scrollTo(0,0)}
+function render(){nav();const v=state.view;$('#view').innerHTML=({dashboard,students:students_,attendance,results,fees,branding})[v]();window.scrollTo(0,0)}
 const h=location.hash.slice(1);if(NAV.some(n=>n[0]===h))state.view=h;
 applyBrand();render();
 </script>
