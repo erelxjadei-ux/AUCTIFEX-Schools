@@ -14,6 +14,8 @@ Front-end prototype only. It uses sample data, has no backend, and saves nothing
 - Results entry and report cards
 - Fees: invoices, record payments, receipts
 - School branding (name, colour, dark/light)
+- School sign-up flow (4 steps)
+- Parent portal (results, attendance, fees, notices)
 
 ## Run it
 

@@ -40,7 +40,7 @@ main{padding:22px 26px 40px;max-width:1100px;width:100%}
  <aside class="side">
   <div class="brandrow"><div class="logo" id="logo">SM</div><div><b id="schoolName">Sunrise Model School</b><small>Admin portal</small></div></div>
   <nav class="nav" id="nav"></nav>
-  <div class="powered">Powered by <b>AUCTIFEX</b></div>
+  <div class="powered">Powered by <b>AUCTIFEX</b><br><a href="#" onclick="setMode('welcome');return false" style="color:var(--muted)">← Demo menu</a></div>
  </aside>
  <main id="view"></main>
 </div>
@@ -83,6 +83,19 @@ td{padding:9px 10px;border-bottom:1px solid var(--line)}
 .rc h2{font-size:17px}.rc .hd{text-align:center;border-bottom:2px solid var(--brand);padding-bottom:10px;margin-bottom:10px}
 </style>
 
+<style>
+.app:not([data-mode=admin]){display:block}
+.app:not([data-mode=admin]) .side{display:none}
+.app:not([data-mode=admin]) main{margin:0 auto;padding-bottom:40px}
+.center{max-width:520px;margin:0 auto}
+.pick{display:block;width:100%;text-align:left;cursor:pointer;color:var(--text);font:inherit}
+.pick:hover{border-color:var(--brand)}.pick b{display:block}.pick small{display:block;color:var(--muted);margin-top:2px}
+.form label{display:block;font-size:12px;color:var(--muted);margin:12px 0 4px}.form input,.form select{width:100%}
+.steps{display:flex;gap:6px;margin:6px 0 18px}.steps i{flex:1;height:5px;border-radius:5px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.ptop{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.scrolltabs{display:flex;overflow-x:auto;max-width:100%}.scrolltabs button{white-space:nowrap}
+</style>
 <script>
 const NAV=[['dashboard','Dashboard','▦'],['students','Students','👥'],['attendance','Attendance','✔'],['results','Results','✎'],['fees','Fees','₦'],['branding','Branding','◐']];
 const CLASSES=['JSS 1A','JSS 2B','SS 1A'];
@@ -100,7 +113,7 @@ const naira=n=>'₦'+Number(n).toLocaleString('en-NG');
 const paidOf=s=>pays[s.id].reduce((t,p)=>t+p.amt,0);
 const status=s=>{const p=paidOf(s),f=FEE[s.cls];return p>=f?'Paid':p>0?'Part paid':'Unpaid'};
 const totals=()=>({billed:students.reduce((t,s)=>t+FEE[s.cls],0),got:students.reduce((t,s)=>t+paidOf(s),0)});
-const state={view:'dashboard',q:'',cf:'All',ff:'All',acls:CLASSES[0],rcls:CLASSES[0],rsub:SUBJ[0],brand:BRANDS[0],name:'Sunrise Model School'};
+const state={mode:'welcome',ptab:'overview',child:1,su:{step:1,name:'',type:'Secondary',city:'',phone:'',admin:'',email:'',pw:''},view:'dashboard',q:'',cf:'All',ff:'All',acls:CLASSES[0],rcls:CLASSES[0],rsub:SUBJ[0],brand:BRANDS[0],name:'Sunrise Model School'};
 const $=s=>document.querySelector(s);
 const grade=t=>t>=70?'A':t>=60?'B':t>=50?'C':t>=45?'D':t>=40?'E':'F';
 const clamp=(v,m)=>Math.max(0,Math.min(m,+v||0));
@@ -109,13 +122,13 @@ function modal(html){const m=document.createElement('div');m.className='modal';m
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 
 function nav(){$('#nav').innerHTML=NAV.map(n=>`<button class="${state.view===n[0]?'on':''}" onclick="go('${n[0]}')"><span>${n[2]}</span>${n[1]}</button>`).join('')}
-function go(v){state.view=v;try{history.replaceState(null,'','#'+v)}catch(e){}render()}
+function go(v){state.mode='admin';state.view=v;try{history.replaceState(null,'','#'+v)}catch(e){}render()}
 function head(t,s,extra=''){return `<div class="top"><div><h1>${t}</h1><p class="sub">${s}</p></div>${extra}</div>`}
 
 function dashboard(){
  const tot=students.length,pres=students.filter(s=>att[s.id]!=='A').length;
  const bars=CLASSES.map(c=>{const l=students.filter(s=>s.cls===c);const p=l.filter(s=>att[s.id]!=='A').length;const pc=Math.round(p/l.length*100);return `<div style="margin-bottom:12px"><div class="row" style="border:0;padding:0 0 5px"><span>${c}</span><span class="tag">${pc}% present</span></div><div class="bar"><i style="width:${pc}%"></i></div></div>`}).join('');
- return head('Dashboard','Today at '+esc(state.name))+`
+ return head('Dashboard','Today at '+esc(state.name),`<button class="btn ghost" onclick="setMode('welcome')">Demo menu</button>`)+`
  <div class="grid g4">
   <div class="card stat"><small>Students</small><b>${tot}</b><span>+3 this term</span></div>
   <div class="card stat"><small>Teachers</small><b>9</b><span>All active</span></div>
@@ -226,8 +239,97 @@ let light=false;
 function setTheme(l){light=l;document.documentElement.dataset.theme=l?'light':'dark';render()}
 function applyBrand(){document.documentElement.style.setProperty('--brand',state.brand);$('#logo').textContent=initials(state.name);$('#schoolName').textContent=state.name||'Your School'}
 
-function render(){nav();const v=state.view;$('#view').innerHTML=({dashboard,students:students_,attendance,results,fees,branding})[v]();window.scrollTo(0,0)}
-const h=location.hash.slice(1);if(NAV.some(n=>n[0]===h))state.view=h;
+/* ---------- Welcome, sign-up and parent portal ---------- */
+function setMode(m){state.mode=m;try{history.replaceState(null,'','#'+(m==='admin'?state.view:m))}catch(e){}render()}
+function startSignup(){state.su={step:1,name:'',type:'Secondary',city:'',phone:'',admin:'',email:'',pw:''};setMode('signup')}
+function welcome(){return `<div class="center" style="padding-top:6vh;text-align:center">
+ <div class="logo" style="width:64px;height:64px;font-size:24px;margin:0 auto 14px">A</div>
+ <h1 style="font-size:28px">AUCTIFEX School</h1>
+ <p class="sub">School management for nursery to university. Prototype with sample data.</p>
+ <div class="grid" style="text-align:left;margin-top:10px">
+  <button class="card pick" onclick="startSignup()"><b>Register your school</b><small>Set up a school in a few steps</small></button>
+  <button class="card pick" onclick="go('dashboard')"><b>Admin demo</b><small>Students, attendance, results and fees</small></button>
+  <button class="card pick" onclick="setMode('parent')"><b>Parent portal demo</b><small>What a parent sees for their child</small></button>
+ </div><p class="note">Powered by AUCTIFEX</p></div>`}
+
+const TYPES={Nursery:{cls:['Creche','Nursery 1','Nursery 2','KG'],per:'Terms (3 per year)',note:'Developmental assessments'},
+ Primary:{cls:['Primary 1','Primary 2','Primary 3','Primary 4','Primary 5','Primary 6'],per:'Terms (3 per year)',note:'Subjects and termly results'},
+ Secondary:{cls:['JSS 1','JSS 2','JSS 3','SS 1','SS 2','SS 3'],per:'Terms (3 per year)',note:'Class arms, subjects and exams'},
+ College:{cls:['Year 1','Year 2','Year 3'],per:'Semesters (2 per year)',note:'Departments, programmes and courses'},
+ University:{cls:['100 Level','200 Level','300 Level','400 Level'],per:'Semesters (2 per year)',note:'Faculties, departments, courses and credit units'}};
+function signupView(){
+ const su=state.su,st=su.step,T=TYPES[su.type];let b='';
+ if(st===1)b=`<h2>School details</h2><label>School name</label><input value="${esc(su.name)}" oninput="state.su.name=this.value" placeholder="e.g. Sunrise Model School">
+  <label>School type</label><select onchange="state.su.type=this.value">${Object.keys(TYPES).map(t=>`<option ${t===su.type?'selected':''}>${t}</option>`).join('')}</select>
+  <label>City and state</label><input value="${esc(su.city)}" oninput="state.su.city=this.value" placeholder="e.g. Benin City, Edo">
+  <label>School phone</label><input inputmode="tel" value="${esc(su.phone)}" oninput="state.su.phone=this.value">`;
+ if(st===2)b=`<h2>Academic setup</h2><p class="sub" style="margin:2px 0 0">Suggested for a ${su.type.toLowerCase()} school. Every school can change this later.</p>
+  <label>Academic periods</label><div class="chips"><span class="tag">${T.per}</span></div>
+  <label>Classes or levels</label><div class="chips">${T.cls.map(c=>`<span class="tag">${c}</span>`).join('')}</div>
+  <label>Focus</label><div class="chips"><span class="tag">${T.note}</span></div>
+  <label>Grading scale</label><div class="chips"><span class="tag">A 70+</span><span class="tag">B 60–69</span><span class="tag">C 50–59</span><span class="tag">D 45–49</span><span class="tag">E 40–44</span><span class="tag">F below 40</span></div>`;
+ if(st===3)b=`<h2>Your admin account</h2><p class="sub" style="margin:2px 0 0">No approval wait. You can start setting up straight away.</p>
+  <label>Your full name</label><input value="${esc(su.admin)}" oninput="state.su.admin=this.value">
+  <label>Email</label><input type="email" inputmode="email" value="${esc(su.email)}" oninput="state.su.email=this.value">
+  <label>Password (6+ characters)</label><input type="password" autocomplete="new-password" value="${esc(su.pw)}" oninput="state.su.pw=this.value">`;
+ if(st===4)return `<div class="center" style="text-align:center;padding-top:8vh"><div class="logo" style="width:56px;height:56px;margin:0 auto 12px;background:var(--ok)">✓</div>
+  <h1>Check your email</h1><p class="sub">We would send a verification link to <b>${esc(su.email)}</b>. This is a demo, so no email is sent.</p>
+  <button class="btn" style="width:100%" onclick="finishSignup()">Open ${esc(su.name)}</button></div>`;
+ return `<div class="center"><div class="ptop"><b>Register your school</b><button class="btn ghost" onclick="setMode('welcome')">Cancel</button></div>
+  <div class="steps">${[1,2,3].map(i=>`<i style="background:${i<=st?'var(--brand)':'var(--panel2)'}"></i>`).join('')}</div>
+  <div class="card form">${b}
+  <div style="display:flex;gap:8px;margin-top:20px">${st>1?`<button class="btn ghost" onclick="state.su.step--;render()">Back</button>`:''}<button class="btn" style="flex:1" onclick="suNext()">${st===3?'Create school':'Next'}</button></div></div>
+  <p class="note">Step ${st} of 3 · Powered by AUCTIFEX</p></div>`}
+function suNext(){const su=state.su;
+ if(su.step===1&&!su.name.trim())return toast('Enter your school name');
+ if(su.step===3&&(!su.admin.trim()||!/\S+@\S+\.\S+/.test(su.email)||su.pw.length<6))return toast('Enter your name, a valid email and a 6+ character password');
+ su.step++;render()}
+function finishSignup(){state.name=state.su.name.trim();state.su.pw='';state.mode='admin';state.view='dashboard';applyBrand();render();toast('Your school is ready. Sample data loaded.')}
+
+const PARENT={name:'Demo guardian',kids:[1,4]};
+const NOTICES=[['Mid-term break starts Friday','All'],['PTA meeting, Saturday 10am','Parents'],['Exam timetable published','Students'],['Fees deadline: 31 January','Parents']];
+function pAtt(id){let x=id*97+13;const a=[];for(let i=0;i<20;i++){x=(x*9301+49297)%233280;const r=x/233280;a.push(r>.9?'A':r>.84?'L':'P')}return a}
+function lastDays(n){const d=new Date(),o=[];while(o.length<n){if(d.getDay()%6)o.unshift(new Date(d));d.setDate(d.getDate()-1)}return o}
+function avgOf(s){return SUBJ.reduce((t,k)=>t+s.sc[k][0]+s.sc[k][1],0)/SUBJ.length}
+function parentView(){
+ if(!PARENT.kids.includes(state.child))state.child=PARENT.kids[0];
+ const s=students.find(x=>x.id===state.child);
+ const tabs=[['overview','Overview'],['presults','Results'],['pattend','Attendance'],['pfees','Fees'],['notices','Notices']];
+ return `<div class="ptop"><div class="brandrow" style="padding:0"><div class="logo">${initials(state.name)}</div><div><b>${esc(state.name)}</b><small>Parent portal · ${PARENT.name}</small></div></div><button class="btn ghost" onclick="setMode('welcome')">Exit</button></div>
+ <div class="tools" style="margin-top:16px"><select onchange="state.child=+this.value;render()">${PARENT.kids.map(id=>{const k=students.find(x=>x.id===id);return `<option value="${id}" ${id===s.id?'selected':''}>${esc(k.name)} · ${k.cls}</option>`}).join('')}</select></div>
+ <div class="seg scrolltabs">${tabs.map(t=>`<button class="P ${state.ptab===t[0]?'on':''}" onclick="state.ptab='${t[0]}';render()">${t[1]}</button>`).join('')}</div>
+ <div style="margin-top:14px">${({overview:pOverview,presults:pResults,pattend:pAttend,pfees:pFees,notices:pNotices})[state.ptab](s)}</div>
+ <p class="note">You can only see children linked to your account. Sample data. Powered by AUCTIFEX</p>`}
+function pOverview(s){const a=pAtt(s.id),td=a[a.length-1],pc=Math.round(a.filter(x=>x!=='A').length/a.length*100),av=avgOf(s),f=FEE[s.cls],p=paidOf(s);
+ return `<div class="grid g4"><div class="card stat"><small>Today</small><b style="font-size:20px">${{P:'Present',L:'Late',A:'Absent'}[td]}</b></div>
+ <div class="card stat"><small>Attendance, 20 days</small><b>${pc}%</b></div>
+ <div class="card stat"><small>Average score</small><b>${av.toFixed(1)} <i class="g-${grade(av)}" style="font-style:normal">${grade(av)}</i></b></div>
+ <div class="card stat"><small>Fee balance</small><b style="font-size:20px;color:${f-p?'var(--warn)':'var(--ok)'}">${naira(f-p)}</b></div></div>
+ <div class="card" style="margin-top:12px"><b>Latest notices</b>${NOTICES.slice(0,3).map(n=>`<div class="row"><span>${n[0]}</span><span class="tag">${n[1]}</span></div>`).join('')}</div>`}
+function pResults(s){const av=avgOf(s);
+ return `<div class="card scroll" style="padding:4px"><table><thead><tr><th>Subject</th><th>CA</th><th>Exam</th><th>Total</th><th>Grade</th></tr></thead><tbody>
+ ${SUBJ.map(k=>{const [a,e]=s.sc[k],t=a+e,g=grade(t);return `<tr><td>${k}</td><td>${a}</td><td>${e}</td><td><b>${t}</b></td><td><b class="g-${g}">${g}</b></td></tr>`}).join('')}</tbody></table></div>
+ <p style="margin-top:12px">Average <b>${av.toFixed(1)}</b> · Overall <b class="g-${grade(av)}">${grade(av)}</b></p>
+ <button class="btn" style="margin-top:8px" onclick="card(${s.id})">View report card</button>`}
+function pAttend(s){const a=pAtt(s.id),ds=lastDays(a.length),col={P:'var(--ok)',L:'var(--warn)',A:'var(--bad)'};
+ return `<div class="card"><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px">${a.map((x,i)=>`<div style="text-align:center;padding:8px 2px;border-radius:10px;background:var(--panel2)"><small style="color:var(--muted)">${ds[i].toLocaleDateString('en-GB',{weekday:'short'})}</small><div>${ds[i].getDate()}</div><div style="height:6px;border-radius:6px;margin:6px 8px 0;background:${col[x]}"></div></div>`).join('')}</div>
+ <p class="note">Green present, amber late, red absent. Last 20 school days.</p></div>`}
+function pFees(s){const f=FEE[s.cls],p=paidOf(s),b=f-p;
+ return `<div class="card"><div class="row"><span>Fee this term</span><b>${naira(f)}</b></div><div class="row"><span>Paid</span><b>${naira(p)}</b></div><div class="row"><span>Balance</span><b style="color:${b?'var(--warn)':'var(--ok)'}">${naira(b)}</b></div>
+ ${b?`<button class="btn" style="width:100%;margin-top:12px" onclick="payOnline(${s.id})">Pay ${naira(b)} online</button>`:'<p class="note">All fees paid. Thank you.</p>'}</div>
+ <div class="card" style="margin-top:12px"><b>Payments</b>${pays[s.id].map(x=>`<div class="row"><span>${x.date} · ${x.method}</span><b>${naira(x.amt)}</b></div>`).join('')||'<p class="note">No payments yet.</p>'}${pays[s.id].length?`<button class="btn ghost" style="margin-top:10px" onclick="receipt(${s.id})">View receipt</button>`:''}</div>`}
+function payOnline(id){const s=students.find(x=>x.id===id),b=FEE[s.cls]-paidOf(s);
+ const m=modal(`<h2>Pay online</h2><p class="sub" style="margin:2px 0 8px">${naira(b)} for ${esc(s.name)}</p><p class="note" style="margin-top:0">Demo only. The full app will use a payment gateway such as Paystack or Flutterwave. No money moves here.</p><div style="display:flex;gap:8px;margin-top:16px"><button class="btn" id="ok">Simulate payment</button><button class="btn ghost" onclick="this.closest('.modal').remove()">Cancel</button></div>`);
+ m.querySelector('#ok').onclick=()=>{pays[id].push({amt:b,date:new Date().toISOString().slice(0,10),method:'Online'});m.remove();toast('Payment successful (demo)');render();receipt(id)}}
+function pNotices(){return `<div class="card">${NOTICES.map(n=>`<div class="row"><span>${n[0]}</span><span class="tag">${n[1]}</span></div>`).join('')}</div>`}
+
+function render(){
+ const m=state.mode;document.querySelector('.app').dataset.mode=m;
+ if(m==='admin'){nav();$('#view').innerHTML=({dashboard,students:students_,attendance,results,fees,branding})[state.view]()}
+ else $('#view').innerHTML=({welcome,signup:signupView,parent:parentView})[m]();
+ window.scrollTo(0,0)}
+const h=location.hash.slice(1);
+if(NAV.some(n=>n[0]===h)){state.view=h;state.mode='admin'}else if(h==='parent'||h==='signup')state.mode=h;
 applyBrand();render();
 </script>
 </body>
