@@ -16,6 +16,7 @@ Front-end prototype only. It uses sample data, has no backend, and saves nothing
 - School branding (name, colour, dark/light)
 - School sign-up flow (4 steps)
 - Parent portal (results, attendance, fees, notices)
+- Teacher portal (own classes: attendance, scores, timetable)
 
 ## Run it
 

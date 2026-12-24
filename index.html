@@ -113,7 +113,7 @@ const naira=n=>'₦'+Number(n).toLocaleString('en-NG');
 const paidOf=s=>pays[s.id].reduce((t,p)=>t+p.amt,0);
 const status=s=>{const p=paidOf(s),f=FEE[s.cls];return p>=f?'Paid':p>0?'Part paid':'Unpaid'};
 const totals=()=>({billed:students.reduce((t,s)=>t+FEE[s.cls],0),got:students.reduce((t,s)=>t+paidOf(s),0)});
-const state={mode:'welcome',ptab:'overview',child:1,su:{step:1,name:'',type:'Secondary',city:'',phone:'',admin:'',email:'',pw:''},view:'dashboard',q:'',cf:'All',ff:'All',acls:CLASSES[0],rcls:CLASSES[0],rsub:SUBJ[0],brand:BRANDS[0],name:'Sunrise Model School'};
+const state={mode:'welcome',ttab:'today',tcls:'JSS 1A',tsub:'Mathematics',ptab:'overview',child:1,su:{step:1,name:'',type:'Secondary',city:'',phone:'',admin:'',email:'',pw:''},view:'dashboard',q:'',cf:'All',ff:'All',acls:CLASSES[0],rcls:CLASSES[0],rsub:SUBJ[0],brand:BRANDS[0],name:'Sunrise Model School'};
 const $=s=>document.querySelector(s);
 const grade=t=>t>=70?'A':t>=60?'B':t>=50?'C':t>=45?'D':t>=40?'E':'F';
 const clamp=(v,m)=>Math.max(0,Math.min(m,+v||0));
@@ -249,6 +249,7 @@ function welcome(){return `<div class="center" style="padding-top:6vh;text-align
  <div class="grid" style="text-align:left;margin-top:10px">
   <button class="card pick" onclick="startSignup()"><b>Register your school</b><small>Set up a school in a few steps</small></button>
   <button class="card pick" onclick="go('dashboard')"><b>Admin demo</b><small>Students, attendance, results and fees</small></button>
+  <button class="card pick" onclick="setMode('teacher')"><b>Teacher portal demo</b><small>Register, scores and timetable for a teacher's own classes</small></button>
   <button class="card pick" onclick="setMode('parent')"><b>Parent portal demo</b><small>What a parent sees for their child</small></button>
  </div><p class="note">Powered by AUCTIFEX</p></div>`}
 
@@ -323,13 +324,47 @@ function payOnline(id){const s=students.find(x=>x.id===id),b=FEE[s.cls]-paidOf(s
  m.querySelector('#ok').onclick=()=>{pays[id].push({amt:b,date:new Date().toISOString().slice(0,10),method:'Online'});m.remove();toast('Payment successful (demo)');render();receipt(id)}}
 function pNotices(){return `<div class="card">${NOTICES.map(n=>`<div class="row"><span>${n[0]}</span><span class="tag">${n[1]}</span></div>`).join('')}</div>`}
 
+const TEACHER={name:'Mr. Adebayo',classes:['JSS 1A','JSS 2B'],subjects:['Mathematics','English']};
+const DAYS=['Mon','Tue','Wed','Thu','Fri'],PER=['8:00','9:00','10:30','11:30','1:00'];
+const TT={Mon:['JSS 1A · Mathematics','JSS 2B · English','','JSS 1A · English',''],Tue:['','JSS 2B · Mathematics','JSS 1A · Mathematics','','JSS 2B · English'],Wed:['JSS 2B · English','','JSS 1A · Mathematics','JSS 2B · Mathematics',''],Thu:['JSS 1A · English','JSS 1A · Mathematics','','','JSS 2B · Mathematics'],Fri:['','JSS 2B · English','JSS 1A · English','JSS 2B · Mathematics','']};
+function teacherView(){
+ const tabs=[['today','Today'],['tattend','Attendance'],['tscores','Scores'],['ttable','Timetable']];
+ return `<div class="ptop"><div class="brandrow" style="padding:0"><div class="logo">${initials(state.name)}</div><div><b>${esc(state.name)}</b><small>Teacher portal · ${TEACHER.name}</small></div></div><button class="btn ghost" onclick="setMode('welcome')">Exit</button></div>
+ <div class="seg scrolltabs" style="margin-top:16px">${tabs.map(t=>`<button class="P ${state.ttab===t[0]?'on':''}" onclick="state.ttab='${t[0]}';render()">${t[1]}</button>`).join('')}</div>
+ <div style="margin-top:14px">${({today:tToday,tattend:tAttend,tscores:tScores,ttable:tTable})[state.ttab]()}</div>
+ <p class="note">Teachers only see their own classes and subjects. Sample data. Powered by AUCTIFEX</p>`}
+function tToday(){
+ const d=new Date().getDay(),wk=d>=1&&d<=5,day=DAYS[(wk?d:1)-1],list=TT[day].map((x,i)=>x?[PER[i],x]:null).filter(Boolean);
+ const mine=students.filter(s=>TEACHER.classes.includes(s.cls)),absent=mine.filter(s=>att[s.id]==='A').length;
+ const todo=mine.reduce((t,s)=>t+TEACHER.subjects.filter(k=>s.sc[k][1]===0).length,0);
+ return `<div class="grid g4"><div class="card stat"><small>My classes</small><b>${TEACHER.classes.length}</b></div><div class="card stat"><small>My students</small><b>${mine.length}</b></div>
+ <div class="card stat"><small>Absent today</small><b>${absent}</b></div><div class="card stat"><small>Scores to enter</small><b>${todo}</b></div></div>
+ <div class="card" style="margin-top:12px"><b>Lessons${wk?' today':' (showing Monday)'} · ${day}</b>${list.map(x=>`<div class="row"><span>${x[1]}</span><span class="tag">${x[0]}</span></div>`).join('')}</div>`}
+function tAttend(){
+ const l=students.filter(s=>s.cls===state.tcls);
+ return `<div class="tools"><select onchange="state.tcls=this.value;render()">${TEACHER.classes.map(x=>`<option ${x===state.tcls?'selected':''}>${x}</option>`).join('')}</select>
+ <button class="btn ghost" onclick="students.filter(s=>s.cls===state.tcls).forEach(s=>att[s.id]='P');render()">Mark all present</button></div>
+ <div class="card">${l.map(s=>`<div class="row"><span>${esc(s.name)}</span><div class="seg">${['P','L','A'].map(k=>`<button class="${k} ${att[s.id]===k?'on':''}" onclick="att[${s.id}]='${k}';render()">${{P:'Present',L:'Late',A:'Absent'}[k]}</button>`).join('')}</div></div>`).join('')}
+ <button class="btn" style="margin-top:14px;width:100%" onclick="toast('Register saved')">Save register</button></div>`}
+function tSetSc(id,i,v,max){students.find(x=>x.id===id).sc[state.tsub][i]=clamp(v,max);render()}
+function tScores(){
+ const l=students.filter(s=>s.cls===state.tcls);
+ return `<div class="tools"><select onchange="state.tcls=this.value;render()">${TEACHER.classes.map(x=>`<option ${x===state.tcls?'selected':''}>${x}</option>`).join('')}</select>
+ <select onchange="state.tsub=this.value;render()">${TEACHER.subjects.map(x=>`<option ${x===state.tsub?'selected':''}>${x}</option>`).join('')}</select></div>
+ <div class="card scroll" style="padding:4px"><table><thead><tr><th>Student</th><th>CA /40</th><th>Exam /60</th><th>Total</th><th>Grade</th></tr></thead><tbody>
+ ${l.map(s=>{const [a,e]=s.sc[state.tsub],t=a+e,g=grade(t);return `<tr><td>${esc(s.name)}</td><td><input class="sc" inputmode="numeric" value="${a}" onchange="tSetSc(${s.id},0,this.value,40)"></td><td><input class="sc" inputmode="numeric" value="${e}" onchange="tSetSc(${s.id},1,this.value,60)"></td><td><b>${t}</b></td><td><b class="g-${g}">${g}</b></td></tr>`}).join('')}</tbody></table></div>
+ <button class="btn" style="margin-top:12px;width:100%" onclick="toast('Scores sent to the school admin (demo)')">Submit scores</button>`}
+function tTable(){
+ return `<div class="card scroll" style="padding:4px"><table><thead><tr><th></th>${DAYS.map(d=>`<th>${d}</th>`).join('')}</tr></thead><tbody>
+ ${PER.map((p,i)=>`<tr><td><b>${p}</b></td>${DAYS.map(d=>`<td style="font-size:13px">${TT[d][i]||'<span style="color:var(--muted)">Free</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
+
 function render(){
  const m=state.mode;document.querySelector('.app').dataset.mode=m;
  if(m==='admin'){nav();$('#view').innerHTML=({dashboard,students:students_,attendance,results,fees,branding})[state.view]()}
- else $('#view').innerHTML=({welcome,signup:signupView,parent:parentView})[m]();
+ else $('#view').innerHTML=({welcome,signup:signupView,parent:parentView,teacher:teacherView})[m]();
  window.scrollTo(0,0)}
 const h=location.hash.slice(1);
-if(NAV.some(n=>n[0]===h)){state.view=h;state.mode='admin'}else if(h==='parent'||h==='signup')state.mode=h;
+if(NAV.some(n=>n[0]===h)){state.view=h;state.mode='admin'}else if(h==='parent'||h==='signup'||h==='teacher')state.mode=h;
 applyBrand();render();
 </script>
 </body>
